@@ -1,7 +1,11 @@
 const project = process.argv[2] || process.env.PROJECT;
 const reportUrl = process.argv[3];
 const webhook = process.env.SLACK_HOOK;
-const channel = process.env.SLACK_CHANNEL || 'page-speed-report';
+const channel = '#page-speed-report';
+
+if (!webhook) {
+  throw new Error('SLACK_HOOK is not set');
+}
 
 const text = `Проверка ${project} выполнена. Ссылка на скачивание отчета: ${reportUrl}`;
 
