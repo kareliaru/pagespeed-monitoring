@@ -1,0 +1,26 @@
+image: mcr.microsoft.com/playwright:v1.58.1-jammy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+stages:
+  - monitor
+
+before_script:
+  - node -v
+  - npm ci
+
+pagespeed_monitor:
+  stage: monitor
+  when: manual
+  script:
+    - node ./scripts/run-pagespeed.mjs "$PROJECT"
+    - export REPORT_ARTIFACT_URL="${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/runPageSpeed/summary/${PROJECT}/${PROJECT}Summary.md"
+    - node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - runPageSpeed/

@@ -1,0 +1,6 @@
+node_modules/
+playwright-report/
+html-reports/
+test-results/
+runPageSpeed/
+.env
