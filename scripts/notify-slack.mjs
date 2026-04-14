@@ -1,15 +1,21 @@
 const project = process.argv[2] || process.env.PROJECT;
 const reportUrl = process.argv[3];
 const webhook = process.env.SLACK_HOOK;
+const channel = process.env.SLACK_CHANNEL || 'page-speed-report';
 
 const text = `Проверка ${project} выполнена. Ссылка на скачивание отчета: ${reportUrl}`;
+
+const payload = {
+  channel,
+  text
+};
 
 const response = await fetch(webhook, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json'
   },
-  body: JSON.stringify({ text })
+  body: JSON.stringify(payload)
 });
 
 if (!response.ok) {
@@ -17,4 +23,4 @@ if (!response.ok) {
   throw new Error(`Slack webhook error: ${response.status} ${body}`);
 }
 
-console.log(text);
+console.log(`Slack message sent to ${channel}: ${text}`);
