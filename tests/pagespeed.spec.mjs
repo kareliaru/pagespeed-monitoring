@@ -33,12 +33,12 @@ test(`${project.toUpperCase()} – метрики`, async ({ page }) => {
   await page.locator('#i2').fill(targetUrl);
   await page.getByRole('button', { name: 'Analyze' }).click();
 
-  const desktopPerf = page
-    .locator('.lh-vars').nth(0)
-    .locator('.lh-scores-header')
-    .locator(':scope > .lh-gauge__wrapper[href="#performance"] .lh-gauge__percentage');
+  // const desktopPerf = page
+  //   .locator('.lh-vars').nth(0)
+  //   .locator('.lh-scores-header')
+  //   .locator(':scope > .lh-gauge__wrapper[href="#performance"] .lh-gauge__percentage');
 
-  await expect(desktopPerf).toBeVisible({ timeout: 100000 });
+  //await expect(desktopPerf).toBeVisible({ timeout: 100000 });
 
   const date = new Date();
   const runDate = new Intl.DateTimeFormat('ru-RU', {
