@@ -18,14 +18,47 @@ pagespeed_monitor:
   script:
     - mkdir -p runPageSpeed
     - |
-      ARTIFACT_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${CI_COMMIT_REF_NAME}/download?job=pagespeed_monitor"
-      echo "Trying to restore previous runPageSpeed artifact from ref: ${CI_COMMIT_REF_NAME}"
+      echo "Looking for previous successful pagespeed_monitor job on ref ${CI_COMMIT_REF_NAME}"
 
-      if curl --fail --location --output previous-artifacts.zip "${ARTIFACT_URL}&job_token=${CI_JOB_TOKEN}"; then
-        echo "Previous artifact found, extracting..."
+      curl --silent --show-error --fail \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs?scope[]=success&per_page=100" \
+        -o jobs.json
+
+      PREV_JOB_ID=$(python3 - <<'PY'
+      import json
+      import os
+
+      with open("jobs.json", "r", encoding="utf-8") as f:
+          jobs = json.load(f)
+
+      current_job_id = str(os.environ["CI_JOB_ID"])
+      ref_name = os.environ["CI_COMMIT_REF_NAME"]
+
+      for job in jobs:
+          if (
+              job.get("name") == "pagespeed_monitor"
+              and job.get("ref") == ref_name
+              and str(job.get("id")) != current_job_id
+              and job.get("artifacts_file")
+              and job["artifacts_file"].get("filename")
+          ):
+              print(job["id"])
+              break
+      PY
+      )
+
+      if [ -n "$PREV_JOB_ID" ]; then
+        echo "Previous successful job found: $PREV_JOB_ID"
+        curl --silent --show-error --fail --location \
+          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/${PREV_JOB_ID}/artifacts" \
+          -o previous-artifacts.zip
+
         python3 -m zipfile -e previous-artifacts.zip .
+        echo "Previous artifacts restored"
       else
-        echo "No previous artifact found. Starting with empty runPageSpeed."
+        echo "No previous successful pagespeed_monitor job with artifacts found for ${CI_COMMIT_REF_NAME}"
       fi
 
     - node ./scripts/run-pagespeed.mjs "$PROJECT"
