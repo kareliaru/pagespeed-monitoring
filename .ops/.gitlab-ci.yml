@@ -16,11 +16,25 @@ pagespeed_monitor:
   stage: monitor
   when: manual
   script:
+    - mkdir -p runPageSpeed
+    - |
+      ARTIFACT_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${CI_COMMIT_REF_NAME}/download?job=pagespeed_monitor"
+      echo "Trying to restore previous runPageSpeed artifact from ref: ${CI_COMMIT_REF_NAME}"
+
+      if curl --fail --location --output previous-artifacts.zip "${ARTIFACT_URL}&job_token=${CI_JOB_TOKEN}"; then
+        echo "Previous artifact found, extracting..."
+        python3 -m zipfile -e previous-artifacts.zip .
+      else
+        echo "No previous artifact found. Starting with empty runPageSpeed."
+      fi
+
     - node ./scripts/run-pagespeed.mjs "$PROJECT"
     - export REPORT_ARTIFACT_URL="${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/runPageSpeed/summary/${PROJECT}/${PROJECT}Summary.md"
     - node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"
+
   artifacts:
     when: always
-    expire_in: 7 days
+    expire_in: 30 days
     paths:
       - runPageSpeed/
+      - test-results/
