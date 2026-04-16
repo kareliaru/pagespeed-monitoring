@@ -50,13 +50,16 @@ pagespeed_monitor:
 
       if [ -n "$PREV_JOB_ID" ]; then
         echo "Previous successful job found: $PREV_JOB_ID"
+
         curl --silent --show-error --fail --location \
-          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-          --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/${PREV_JOB_ID}/artifacts" \
+          --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/${PREV_JOB_ID}/artifacts?job_token=${CI_JOB_TOKEN}" \
           -o previous-artifacts.zip
 
         python3 -m zipfile -e previous-artifacts.zip .
         echo "Previous artifacts restored"
+
+        echo "Restored files:"
+        find runPageSpeed -maxdepth 3 -type f | sort || true
       else
         echo "No previous successful pagespeed_monitor job with artifacts found for ${CI_COMMIT_REF_NAME}"
       fi
