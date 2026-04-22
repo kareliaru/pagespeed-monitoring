@@ -18,14 +18,10 @@ pagespeed_monitor:
   script:
     - mkdir -p runPageSpeed
     - |
-      echo "Looking for previous successful pagespeed_monitor job on ref ${CI_COMMIT_REF_NAME}"
-
       curl --silent --show-error --fail \
         --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
         --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs?scope[]=success&per_page=100" \
         -o jobs.json
-
-      echo "Jobs list downloaded"
 
       PREV_JOB_ID=$(python3 - <<'PY'
       import json
@@ -37,7 +33,6 @@ pagespeed_monitor:
       current_job_id = str(os.environ["CI_JOB_ID"])
       ref_name = os.environ["CI_COMMIT_REF_NAME"]
 
-      prev = None
       for job in jobs:
           if (
               job.get("name") == "pagespeed_monitor"
@@ -46,50 +41,24 @@ pagespeed_monitor:
               and job.get("artifacts_file")
               and job["artifacts_file"].get("filename")
           ):
-              prev = job
+              print(job["id"])
               break
-
-      if prev:
-          with open("prev-job.json", "w", encoding="utf-8") as f:
-              json.dump(prev, f, ensure_ascii=False, indent=2)
-          print(prev["id"])
       PY
       )
 
       if [ -n "$PREV_JOB_ID" ]; then
-        echo "Previous successful job found: $PREV_JOB_ID"
-        echo "Previous job metadata:"
-        cat prev-job.json
-
         HTTP_CODE=$(curl --silent --show-error --location \
           --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
           --url "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/${PREV_JOB_ID}/artifacts" \
           --output previous-artifacts.zip \
           --write-out "%{http_code}")
 
-        echo "Artifact download HTTP code: $HTTP_CODE"
-
         if [ "$HTTP_CODE" = "200" ]; then
           python3 -m zipfile -e previous-artifacts.zip .
-          echo "Previous artifacts restored"
-          echo "Restored files:"
-          find runPageSpeed -maxdepth 3 -type f | sort || true
-        else
-          echo "Artifact download failed for job $PREV_JOB_ID"
-          echo "Continue without previous baseline"
         fi
-      else
-        echo "No previous successful pagespeed_monitor job with artifacts found for ${CI_COMMIT_REF_NAME}"
       fi
 
-    - echo "Files before test:"
-    - find runPageSpeed -maxdepth 3 -type f | sort || true
-
     - node ./scripts/run-pagespeed.mjs "$PROJECT"
-
-    - echo "Files after test:"
-    - find runPageSpeed -maxdepth 3 -type f | sort || true
-
     - export REPORT_ARTIFACT_URL="${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/runPageSpeed/summary/${PROJECT}/${PROJECT}Summary.md"
     - node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"
 
@@ -99,5 +68,3 @@ pagespeed_monitor:
     paths:
       - runPageSpeed/
       - test-results/
-      - jobs.json
-      - prev-job.json

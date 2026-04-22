@@ -33,12 +33,6 @@ test(`${project.toUpperCase()} – метрики`, async ({ page }) => {
   await page.locator('#i2').fill(targetUrl);
   await page.getByRole('button', { name: 'Analyze' }).click();
 
-  // const desktopPerf = page
-  //   .locator('.lh-vars').nth(0)
-  //   .locator('.lh-scores-header')
-  //   .locator(':scope > .lh-gauge__wrapper[href="#performance"] .lh-gauge__percentage');
-
-  //await expect(desktopPerf).toBeVisible({ timeout: 100000 });
 
   const date = new Date();
   const runDate = new Intl.DateTimeFormat('ru-RU', {
@@ -59,68 +53,76 @@ test(`${project.toUpperCase()} – метрики`, async ({ page }) => {
   const reports = page.locator('.lh-vars');
 
   function norm(s) {
-    return s
-      ?.replace(/\u00A0/g, ' ')
-      .replace(',', '.')
-      .replace(/\s*(сек\.?|с|sec|s)\s*$/i, '')
-      .replace(/\s*(мс|ms|m)\s*$/i, '')
-      .trim();
-  }
+  return s
+    ?.replace(/\u00A0/g, ' ')                     // NBSP -> пробел
+    .replace(',', '.')                           // запятая -> точка
+    .replace(/\s*(сек\.?|с|sec|s)\s*$/i, '')     // убрать секунды
+    .replace(/\s*(мс|ms|m)\s*$/i, '')            // убрать миллисекунды
+    .replace(/^н\/д$/i, '–')                     // н/д -> –
+    .trim();
+}
 
   async function readScoresFrom(reportRoot) {
-    const header = reportRoot.locator('.lh-scores-header').first();
+  const header = reportRoot.locator('.lh-scores-header').first();
 
-    const get = async (href) =>
-      (await header
-        .locator(`:scope > .lh-gauge__wrapper[href="${href}"] .lh-gauge__percentage`)
-        .textContent())?.trim();
+  const getScore = async (href) => {
+    return (await header
+      .locator(`a[href="${href}"] .lh-gauge__percentage`)
+      .innerText())?.trim();
+  };
 
-    return {
-      performance: await get('#performance'),
-      accessibility: await get('#accessibility'),
-      bestPractices: await get('#best-practices'),
-      seo: await get('#seo'),
-    };
-  }
+  return {
+    performance: await getScore('#performance'),
+    accessibility: await getScore('#accessibility'),
+    bestPractices: await getScore('#best-practices'),
+    seo: await getScore('#seo'),
+  };
+}
 
   async function readMetricsFrom(reportRoot) {
-    const container = reportRoot.locator('.lh-metrics-container').first();
-    const items = container.locator(':scope > .lh-metric');
-    const n = await items.count();
-    const result = {};
+  const container = reportRoot.locator('.lh-metrics-container').first();
+  const items = container.locator(':scope > .lh-metric');
+  const count = await items.count();
+  const result = {};
 
-    if (n === 0) {
-      return null;
-    }
-
-    for (let i = 0; i < n; i++) {
-      const item = items.nth(i);
-      const title = (await item.locator('.lh-metric__title').textContent())?.trim();
-      const raw = (await item.locator('.lh-metric__value').textContent())?.trim();
-      result[title] = norm(raw);
-    }
-
-    return result;
+  if (count === 0) {
+    return null;
   }
+
+  for (let i = 0; i < count; i++) {
+    const item = items.nth(i);
+    const title = (await item.locator('.lh-metric__title').innerText())?.trim();
+    const rawValue = (await item.locator('.lh-metric__value').innerText())?.trim();
+
+    result[title] = norm(rawValue);
+  }
+
+  return result;
+}
 
   async function readExtraBlock(root) {
-    const items = root.locator(':scope > .PZeSbe');
-    const c = await items.count();
-    const result = {};
+  const items = root.locator(':scope > .PZeSbe');
+  const count = await items.count();
+  const result = {};
 
-    if (c === 0) {
-      return null;
-    }
-
-    for (let i = 0; i < c; i++) {
-      const item = items.nth(i);
-      const key = (await item.locator('a.eNGozb').textContent())?.trim();
-      const value = (await item.locator('span.Ykn2A').textContent())?.trim();
-      result[key] = norm(value);
-    }
-
-    return result;
+  if (count === 0) {
+    return null;
   }
+
+  for (let i = 0; i < count; i++) {
+    const item = items.nth(i);
+
+    const key = (await item.locator('a.eNGozb').first().innerText())?.trim();
+
+    // значение метрики всегда лежит внутри .cOTkPe
+    // там может быть и "2 сек.", и "0,03", и "–"
+    const rawValue = (await item.locator('.QKDQJb .cOTkPe').first().innerText())?.trim();
+
+    result[key] = norm(rawValue);
+  }
+
+  return result;
+}
 
   const mobileRoot = reports.nth(0);
   const desktopRoot = reports.nth(1);

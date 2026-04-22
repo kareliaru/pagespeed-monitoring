@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    headless: true
   },
 
   projects: [
