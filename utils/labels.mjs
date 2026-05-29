@@ -14,7 +14,7 @@ export const KEY_MAP = {
 
 export const DISPLAY_NAMES = {
   performance: 'Производительность',
-  accessibility: 'Доступность',
+  accessibility: 'Доступность (для лиц с ограниченными возможностями)',
   bestPractices: 'Рекомендации',
   seo: 'SEO',
 
