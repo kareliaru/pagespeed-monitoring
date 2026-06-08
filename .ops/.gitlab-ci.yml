@@ -59,7 +59,7 @@ pagespeed_monitor:
       fi
 
     - node ./scripts/run-pagespeed.mjs "$PROJECT"
-    - export REPORT_ARTIFACT_URL="${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/runPageSpeed/summary/${PROJECT}/${PROJECT}Summary.md"
+    - export REPORT_ARTIFACT_URL="${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/download"
     - node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"
 
   artifacts:
