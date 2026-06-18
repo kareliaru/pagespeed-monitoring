@@ -11,7 +11,9 @@
 - quickex
 - swapgate
 - revbit
-
+- market
+- monitor
+npm run pagespeed -- bitsz
 
 
 **локальный запуск**
@@ -19,4 +21,8 @@
 npm run pagespeed -- quickex
 npm run pagespeed -- swapgate
 npm run pagespeed -- revbit
+npm run pagespeed -- ybex
+npm run pagespeed -- market
+npm run pagespeed -- monitor
+npm run pagespeed -- bitsz
 ```
