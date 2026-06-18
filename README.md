@@ -13,8 +13,8 @@
 - revbit
 - market
 - monitor
-npm run pagespeed -- bitsz
-
+- bitsz
+- ybex
 
 **локальный запуск**
 ```bash
