@@ -4,3 +4,4 @@ html-reports/
 test-results/
 runPageSpeed/
 .env
+pagespeed.js

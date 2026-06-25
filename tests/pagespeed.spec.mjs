@@ -1,3 +1,4 @@
+
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -123,18 +124,38 @@ test(`${project.toUpperCase()} – метрики`, async ({ page }) => {
     return result;
   }
 
+  async function waitForTabData(tab, reportRoot, extraRoot) {
+    await tab.click();
+
+    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 100000 });
+
+    await expect(
+      reportRoot.locator('.lh-scores-header a[href="#performance"] .lh-gauge__percentage').first()
+    ).toBeVisible({ timeout: 100000 });
+
+    await expect(
+      reportRoot.locator('.lh-metrics-container .lh-metric__value').first()
+    ).toBeVisible({ timeout: 100000 });
+
+    await page.waitForTimeout(1500);
+
+    if (await extraRoot.count()) {
+      await page.waitForTimeout(500);
+    }
+  }
+
   const mobileRoot = reports.nth(0);
   const desktopRoot = reports.nth(1);
   const container = page.locator('.OyzgL');
   const mobileContainer = container.nth(0);
   const desktopContainer = container.nth(1);
 
-  await mobileTab.click();
+  await waitForTabData(mobileTab, mobileRoot, mobileContainer);
   const mobileScores = await readScoresFrom(mobileRoot);
   const mobileMetrics = await readMetricsFrom(mobileRoot);
   const mobileMetricsExtra = await readExtraBlock(mobileContainer);
 
-  await desktopTab.click();
+  await waitForTabData(desktopTab, desktopRoot, desktopContainer);
   const desktopScores = await readScoresFrom(desktopRoot);
   const desktopMetrics = await readMetricsFrom(desktopRoot);
   const desktopMetricsExtra = await readExtraBlock(desktopContainer);
@@ -205,3 +226,4 @@ test(`${project.toUpperCase()} – метрики`, async ({ page }) => {
 
   fs.writeFileSync(summaryMdFile, md, 'utf-8');
 });
+
