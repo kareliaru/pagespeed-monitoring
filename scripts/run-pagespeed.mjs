@@ -5,7 +5,7 @@ import { getProjectUrl } from '../utils/projects.mjs';
 const project = process.argv[2] || process.env.PROJECT;
 
 if (!project) {
-  console.error('Не передан проект. Пример: npm run pagespeed -- quickex');
+  console.error('Не передан проект. Пример: npm run pagespeed -- example');
   process.exit(1);
 }
 

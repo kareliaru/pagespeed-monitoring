@@ -7,7 +7,7 @@ import { KEY_MAP, DISPLAY_NAMES } from '../utils/labels.mjs';
 import { createReportHelpers } from '../utils/reportHelpers.mjs';
 import { getProjectTitle, getProjectUrl } from '../utils/projects.mjs';
 
-const project = process.env.PAGE_SPEED_PROJECT || process.env.PROJECT || 'quickex';
+const project = process.env.PAGE_SPEED_PROJECT || process.env.PROJECT || 'example';
 const targetUrl = process.env.PAGE_SPEED_URL || getProjectUrl(project);
 const projectTitle = getProjectTitle(project);
 

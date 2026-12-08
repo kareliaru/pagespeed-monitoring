@@ -1,4 +1,4 @@
-image: mcr.microsoft.com/playwright:v1.58.1-jammy
+image: mcr.microsoft.com/playwright:v1.58.2-jammy
 
 workflow:
   rules:
@@ -60,7 +60,10 @@ pagespeed_monitor:
 
     - node ./scripts/run-pagespeed.mjs "$PROJECT"
     - export REPORT_ARTIFACT_URL="${CI_SERVER_URL}/api/v4/projects/${CI_PROJECT_ID}/jobs/${CI_JOB_ID}/artifacts/runPageSpeed/summary/${PROJECT}/${PROJECT}Summary.md"
-    - node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"
+    - |
+      if ! node ./scripts/notify-slack.mjs "$PROJECT" "$REPORT_ARTIFACT_URL"; then
+        echo "WARNING: Slack notification failed. PageSpeed results will still be saved."
+      fi
 
   artifacts:
     when: always
